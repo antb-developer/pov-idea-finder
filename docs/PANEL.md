@@ -1,0 +1,67 @@
+# Ideas panel: one-time setup
+
+The panel (`web/`) runs on the same DigitalOcean server as the Pakka GK portal, the same way:
+- **Build panel** builds it on every merge to `main`.
+- Every 5 minutes the server checks GitHub for a newer build, installs it, and rolls back if it does not start.
+- It runs as its own systemd service (`pov-panel`, user `povpanel`) on `127.0.0.1:3101`, reusing the Node.js
+  already installed for Pakka GK in `/opt/pakkagk-node`. nginx + certbot serve it over HTTPS.
+- Sign-in is Supabase Auth of the **POV** Supabase project (single admin email).
+
+## 1. Supabase (the POV project, not Pakka GK's)
+1. Authentication → Sign In / Providers → Email: keep Email on, turn **Confirm email** off, turn
+   **Allow new users to sign up** off.
+2. Authentication → Users → Add user → your email + strong password, "Auto Confirm User" ticked.
+3. Project Settings → API Keys: note the **Project URL** and **publishable key**.
+
+## 2. GitHub token (for "Refine with Claude" and for deploys)
+github.com → Settings → Developer settings → Fine-grained tokens → Generate:
+repository access **only `pov-idea-finder`**, permission **Actions: Read and write**. Expiry 1 year.
+
+## 3. The address
+On the server: `IP=$(curl -4 -fsS ifconfig.me); echo "pov.${IP//./-}.sslip.io"` → that is your `PANEL_HOST`.
+Also set it as the GitHub **variable** `PANEL_URL` = `https://<PANEL_HOST>` (Settings → Secrets and variables
+→ Actions → Variables), so Telegram links open the panel.
+
+## 4. Server (as root, one block at a time)
+```bash
+id povpanel >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin povpanel
+install -d -m 755 /opt/pov-panel/releases && install -d -m 700 /etc/pov-panel
+read -rp  "Supabase Project URL: " U
+read -rp  "Supabase publishable key: " K
+read -rsp "DATABASE_URL (POV session pooler string): " D; echo
+read -rp  "Admin email: " E
+read -rsp "GitHub token: " G; echo
+printf 'SUPABASE_URL=%s\nSUPABASE_PUBLISHABLE_KEY=%s\nDATABASE_URL=%s\nADMIN_EMAIL=%s\nGITHUB_TOKEN=%s\nGITHUB_REPO=antb-developer/pov-idea-finder\n' \
+  "$U" "$K" "$D" "$E" "$G" > /etc/pov-panel/panel.env; unset U K D E G
+chmod 600 /etc/pov-panel/panel.env
+```
+Paste these repository files (GitHub → file → "Raw") with `nano <path>`:
+| Repository file | Save on the server as |
+|---|---|
+| `deploy/panel/pov-panel.service` | `/etc/systemd/system/pov-panel.service` |
+| `deploy/panel/pov-panel-deploy` | `/usr/local/bin/pov-panel-deploy` |
+| `deploy/panel/nginx-panel.conf` | `/etc/nginx/sites-available/pov-panel` |
+```bash
+chmod 700 /usr/local/bin/pov-panel-deploy
+systemctl daemon-reload && systemctl enable pov-panel
+echo '*/5 * * * * root /usr/local/bin/pov-panel-deploy' > /etc/cron.d/pov-panel && chmod 644 /etc/cron.d/pov-panel
+/usr/local/bin/pov-panel-deploy; tail -3 /var/log/pov-panel.log      # should say "deployed <commit>"
+H=pov.203-0-113-7.sslip.io                                           # your PANEL_HOST
+sed -i "s/PANEL_HOST/$H/" /etc/nginx/sites-available/pov-panel
+ln -sf /etc/nginx/sites-available/pov-panel /etc/nginx/sites-enabled/pov-panel
+nginx -t && systemctl reload nginx && certbot --nginx -d "$H" --redirect
+```
+
+## 5. Use it
+Open `https://<PANEL_HOST>` on your phone, sign in, "Add to Home screen".
+- **New / Use / Maybe / Posted / Skipped** tabs; day chips at the top.
+- On an idea: mark it, write **My notes**, **📋 Copy for Claude** (paste into the Claude project chat to
+  plan the post together), or **✨ Refine with Claude** (a new draft appears on the card in a few minutes and
+  Telegram pings you; **Use this draft** copies it onto the idea, never replacing the verified quote).
+- At most 5 refinements wait at once, to protect your Claude plan.
+
+| Problem | Look at |
+|---|---|
+| Site not loading | `systemctl status pov-panel`, `journalctl -u pov-panel -n 50` |
+| New version not arriving | `tail /var/log/pov-panel.log`; the Build panel run in Actions |
+| "GitHub did not start the job" | the token in `/etc/pov-panel/panel.env` (expired, or missing Actions: write) |

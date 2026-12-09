@@ -1,0 +1,26 @@
+# /etc/systemd/system/pov-panel.service — the shift.your.pov ideas panel (docs/PANEL.md)
+[Unit]
+Description=shift.your.pov ideas panel
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=povpanel
+Group=povpanel
+WorkingDirectory=/opt/pov-panel/current
+ExecStart=/opt/pakkagk-node/bin/node server.js
+EnvironmentFile=/etc/pov-panel/panel.env
+Environment=NODE_ENV=production PORT=3101 HOSTNAME=127.0.0.1 NEXT_TELEMETRY_DISABLED=1
+Environment=NODE_OPTIONS=--max-old-space-size=160
+Restart=always
+RestartSec=5
+MemoryMax=220M
+# Hardening: the panel only needs to read its own files and talk to the network.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/pov-panel/releases
+
+[Install]
+WantedBy=multi-user.target

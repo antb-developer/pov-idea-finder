@@ -14,7 +14,7 @@ export function Nav({ active }: { active: string }) {
     <header className="nav">
       <div className="nav-top">
         <strong>
-          shift.your.<span style={{ color: "var(--accent)" }}>pov</span> ideas
+          shift.your.<span style={{ color: "var(--accent-ink)" }}>pov</span> ideas
         </strong>
         <span />
         <form action={signOut}>

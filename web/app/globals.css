@@ -1,18 +1,21 @@
 :root {
-  /* shift.your.pov brand: near-black, amber, white */
-  --bg: #0e0e10;
-  --card: #18181c;
-  --text: #f4f4f5;
-  --muted: #a1a1aa;
-  --line: #2a2a30;
+  /* shift.your.pov brand on white: brand yellow for fills and lines, a darker amber for yellow text.
+     Brand yellow on white is only 1.9:1 contrast (unreadable); #8a6100 is 5.5:1 and dark text on yellow 10:1. */
+  --bg: #f7f7f8;
+  --card: #ffffff;
+  --text: #0e0e10;
+  --muted: #5f6068;
+  --line: #e4e4e7;
   --accent: #f2b300;
-  --ok: #56d364;
-  --ok-bg: #12261a;
-  --warn: #f2b300;
-  --warn-bg: #2b2311;
-  --bad: #ff7b72;
-  --bad-bg: #2d1416;
-  color-scheme: dark;
+  --accent-ink: #8a6100;
+  --accent-soft: #fff6d6;
+  --ok: #1a7f37;
+  --ok-bg: #e6f4ea;
+  --warn: #8a6100;
+  --warn-bg: #fff4d6;
+  --bad: #cf222e;
+  --bad-bg: #fde8e8;
+  color-scheme: light;
 }
 
 * { box-sizing: border-box; }
@@ -26,7 +29,7 @@ body {
 main { max-width: 760px; margin: 0 auto; padding: 12px 16px 96px; }
 h1 { font-size: 1.3rem; line-height: 1.3; margin: 8px 0; }
 h2 { font-size: 1.05rem; margin: 24px 0 8px; }
-a { color: var(--accent); text-decoration: none; }
+a { color: var(--accent-ink); text-decoration: none; }
 .muted { color: var(--muted); }
 .small { font-size: 0.85rem; }
 .grow { flex: 1; min-width: 0; }
@@ -64,10 +67,10 @@ a.card:active { background: var(--bg); }
   min-height: 44px; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--line);
   background: var(--card); color: var(--text); font: inherit; cursor: pointer;
 }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #0e0e10; }
 .btn.danger { color: var(--bad); border-color: var(--bad); }
 .btn:disabled { opacity: 0.5; cursor: default; }
-.link { background: none; border: 0; color: var(--accent); font: inherit; cursor: pointer; padding: 8px 0; }
+.link { background: none; border: 0; color: var(--accent-ink); font: inherit; cursor: pointer; padding: 8px 0; }
 input, textarea {
   width: 100%; font: inherit; color: inherit; background: var(--card);
   border: 1px solid var(--line); border-radius: 8px; padding: 10px;
@@ -75,20 +78,20 @@ input, textarea {
 input[type="radio"] { width: 22px; height: 22px; flex: none; }
 
 /* idea cards */
-.btn.primary { color: #0e0e10; font-weight: 600; }
+.btn.primary { font-weight: 600; }
 .filters { display: flex; gap: 6px; overflow-x: auto; margin: 8px 0; }
 .chip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
-.chip.active { border-color: var(--accent); color: var(--accent); }
+.chip.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
 .idea { display: flex; flex-direction: column; gap: 6px; }
 .idea .most { margin: 0; color: var(--muted); }
-.idea .shift { margin: 0; color: var(--accent); font-weight: 700; font-size: 1.05rem; }
+.idea .shift { margin: 0; color: var(--accent-ink); font-weight: 700; font-size: 1.05rem; }
 .idea .hook { margin: 0; font-weight: 600; }
-.quote { margin: 0; padding: 6px 12px; border-left: 3px solid var(--accent); font-style: italic; }
+.quote { margin: 0; padding: 6px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 6px 6px 0; font-style: italic; }
 .credit { color: var(--muted); font-size: 0.85rem; font-style: normal; }
 .caption { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; color: var(--text); }
 .fact { font-size: 0.85rem; color: var(--muted); }
 .status-buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.status-buttons .btn.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.status-buttons .btn.on { border-color: var(--accent); background: var(--accent); color: #0e0e10; font-weight: 600; }
 .refinement { border-left: 3px solid var(--line); padding-left: 10px; margin: 8px 0; }
 .refinement.done { border-left-color: var(--ok); }
 .refinement.error { border-left-color: var(--bad); }

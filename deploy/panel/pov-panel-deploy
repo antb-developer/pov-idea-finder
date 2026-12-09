@@ -11,6 +11,10 @@ log() { echo "$(date -u +%FT%TZ) $*" >> "$LOG"; }
 [ -n "$GITHUB_TOKEN" ] || { log "GITHUB_TOKEN is missing in /etc/pov-panel/panel.env"; exit 1; }
 api() { curl -fsS --max-time 60 -H "Authorization: Bearer $GITHUB_TOKEN" \
           -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" "$@"; }
+# The build is ~25 MB: allow 10 minutes, retry 3 times, and give up only if it stalls below 10 KB/s for a minute.
+download() { curl -fsSL --max-time 600 --connect-timeout 20 --speed-limit 10240 --speed-time 60 \
+          --retry 3 --retry-delay 10 -H "Authorization: Bearer $GITHUB_TOKEN" \
+          -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" "$@"; }
 
 exec 9> /run/pov-panel-deploy.lock
 flock -n 9 || exit 0                             # a previous run is still busy
@@ -26,7 +30,7 @@ current=$(cat "$BASE/current/BUILD_SHA" 2>/dev/null || true)
 dir="$BASE/releases/$sha"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-api -L -o "$tmp/panel.zip" "https://api.github.com/repos/$REPO/actions/artifacts/$id/zip" \
+download -o "$tmp/panel.zip" "https://api.github.com/repos/$REPO/actions/artifacts/$id/zip" \
   || { log "github: download of build $sha failed"; exit 1; }
 rm -rf "$dir"; mkdir -p "$dir"
 unzip -q "$tmp/panel.zip" -d "$dir"

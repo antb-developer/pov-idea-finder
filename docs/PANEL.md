@@ -46,7 +46,7 @@ chmod 700 /usr/local/bin/pov-panel-deploy
 systemctl daemon-reload && systemctl enable pov-panel
 echo '*/5 * * * * root /usr/local/bin/pov-panel-deploy' > /etc/cron.d/pov-panel && chmod 644 /etc/cron.d/pov-panel
 /usr/local/bin/pov-panel-deploy; tail -3 /var/log/pov-panel.log      # should say "deployed <commit>"
-H=pov.203-0-113-7.sslip.io                                           # your PANEL_HOST
+IP=$(curl -4 -fsS ifconfig.me); H="pov.${IP//./-}.sslip.io"; echo "$H"   # your real PANEL_HOST
 sed -i "s/PANEL_HOST/$H/" /etc/nginx/sites-available/pov-panel
 ln -sf /etc/nginx/sites-available/pov-panel /etc/nginx/sites-enabled/pov-panel
 nginx -t && systemctl reload nginx && certbot --nginx -d "$H" --redirect
@@ -64,4 +64,22 @@ Open `https://<PANEL_HOST>` on your phone, sign in, "Add to Home screen".
 |---|---|
 | Site not loading | `systemctl status pov-panel`, `journalctl -u pov-panel -n 50` |
 | New version not arriving | `tail /var/log/pov-panel.log`; the Build panel run in Actions |
+| `github: could not list builds` / curl 401 | the token: test it with the "Check the token" block below |
+| certbot "no valid A records" | `PANEL_HOST` still holds the example IP; see "Fix the address" below |
 | "GitHub did not start the job" | the token in `/etc/pov-panel/panel.env` (expired, or missing Actions: write) |
+
+### Check the token
+```bash
+T=$(sed -n 's/^GITHUB_TOKEN=//p' /etc/pov-panel/panel.env | tr -d '[:space:]')
+curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $T" \
+  https://api.github.com/repos/antb-developer/pov-idea-finder/actions/artifacts; unset T
+```
+`200` is right. `401`: the token is wrong, expired or was pasted with a typo; make a new one (step 2) and replace
+the `GITHUB_TOKEN=` line with `nano /etc/pov-panel/panel.env`. `404`: the token does not include this repository.
+
+### Fix the address
+```bash
+IP=$(curl -4 -fsS ifconfig.me); H="pov.${IP//./-}.sslip.io"; echo "$H"
+sed -i "s/server_name .*;/server_name $H;/" /etc/nginx/sites-available/pov-panel
+nginx -t && systemctl reload nginx && certbot --nginx -d "$H" --redirect
+```

@@ -1,0 +1,44 @@
+name: Refine with Claude
+
+# Started by the admin panel's "Refine with Claude" button (through GitHub's API), or by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      refinement_id:
+        description: "one refinement id; empty = all waiting"
+        required: false
+        default: ""
+
+concurrency:
+  group: refine
+  cancel-in-progress: false
+
+jobs:
+  refine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      AI_BACKEND: claude-cli
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      PANEL_URL: ${{ vars.PANEL_URL }}
+      REFINEMENT_ID: ${{ inputs.refinement_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: workers/requirements.txt
+      - run: pip install -r workers/requirements.txt
+      - run: npm install -g @anthropic-ai/claude-code
+      - name: Refine
+        working-directory: workers
+        run: |
+          if [ -n "$REFINEMENT_ID" ]; then
+            python -m povideas.run refine --id "$REFINEMENT_ID"
+          else
+            python -m povideas.run refine
+          fi

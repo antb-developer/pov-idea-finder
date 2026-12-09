@@ -1,0 +1,24 @@
+name: Apply database migrations
+
+# Manual only: Actions tab -> "Apply database migrations" -> Run workflow.
+on:
+  workflow_dispatch:
+
+concurrency: migrate
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply pending migrations
+        run: db/migrate.sh
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Show applied migrations and tables
+        run: |
+          psql "$DATABASE_URL" -X -c "SELECT filename, applied_at FROM schema_migrations ORDER BY 1"
+          psql "$DATABASE_URL" -X -c "SELECT tablename, rowsecurity FROM pg_tables WHERE schemaname = 'public' ORDER BY 1"
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}

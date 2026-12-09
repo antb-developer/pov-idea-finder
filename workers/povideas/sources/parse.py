@@ -76,15 +76,20 @@ def parse_feed(xml: str) -> list[dict]:
             "url": link,
             "summary": short(summary) if summary else None,
             "published_at": _entry_date(entry),
+            "date_text": entry.get("published") or entry.get("updated"),  # for the probe; not stored
         })  # fmt: skip
     return dedupe_urls(items)
 
 
+_IST_SUFFIX = re.compile(r"\s+IST$")
+
+
 def _entry_date(entry) -> datetime | None:
-    for key in ("published", "updated"):
-        value = entry.get(key)
+    for key in ("published", "updated", "dc_date", "pubdate"):
+        value = (entry.get(key) or "").strip()
         if not value:
             continue
+        value = _IST_SUFFIX.sub(" +0530", value)  # Indian sites write "IST", which email.utils cannot read
         try:
             parsed = parsedate_to_datetime(value)
         except (TypeError, ValueError):

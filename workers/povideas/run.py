@@ -28,7 +28,7 @@ def feed_items(fetcher: Fetcher, source: Source, now: datetime) -> list[dict]:
         if not looks_like_feed(page.text):
             errors.append(f"not a feed: {url}")
             continue
-        entries = [e for e in parse_feed(page.text) if is_recent(e["published_at"], now, config.MAX_ITEM_AGE_HOURS)]
+        entries = [e for e in parse_feed(page.text) if is_recent(e["published_at"], now, source.max_age_hours)]
         items.extend(entries[: config.MAX_PER_FEED])
     if errors and not items:
         raise FetchError(source.url, "; ".join(errors)[:500])
@@ -130,7 +130,8 @@ def probe(fetcher: Fetcher, slug: str | None) -> None:
             continue
         print(f"{source.slug:15} {len(items):3} recent")
         for item in items[:3]:
-            print(f"    {item['published_at'] or '(no date)'}  {item['title'][:90]}")
+            when = item["published_at"] or f"(no date: {item.get('date_text') or 'none in feed'})"
+            print(f"    {when}  {item['title'][:90]}")
 
 
 def main(argv=None) -> None:

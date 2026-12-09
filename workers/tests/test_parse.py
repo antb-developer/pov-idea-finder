@@ -57,3 +57,10 @@ def test_same_story_matches_rewordings_not_different_stories():
     c = "Virat Kohli scores century against Australia in Perth"
     assert same_story(a, b, 0.5)
     assert not same_story(a, c, 0.5)
+
+
+def test_ist_dates_are_read_not_dropped():
+    xml = """<rss><channel><item><title>Cabinet approves a policy</title><link>https://pib.gov.in/x?PRID=1</link>
+    <pubDate>Tue, 09 Dec 2026 15:30:00 IST</pubDate></item></channel></rss>"""
+    [item] = parse_feed(xml)
+    assert item["published_at"] == datetime(2026, 12, 9, 10, 0, tzinfo=UTC)

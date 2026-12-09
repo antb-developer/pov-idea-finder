@@ -137,3 +137,11 @@ def test_refine_keeps_real_quotes_and_refuses_invented_ones(conn, collected):
     assert rows[0] == ("done", None)
     assert rows[1][0] == "error" and "not in the source" in rows[1][1]
     assert len(sent) == 2
+
+
+def test_weekly_sources_look_back_further(conn):
+    weekly = Source(slug="weekly", name="Weekly", kind="media", category="thinkers", url=FEED, max_age_hours=8 * 24)
+    later = datetime(2026, 12, 8, 6, 0, tzinfo=UTC)  # 6 days after the Buffett entry
+    assert run.collect(conn, FakeFetcher({FEED: fixture("feed.xml")}), sources=[SRC], now=later) == 1  # undated only
+    conn.execute("TRUNCATE raw_items, scrape_runs RESTART IDENTITY CASCADE")
+    assert run.collect(conn, FakeFetcher({FEED: fixture("feed.xml")}), sources=[weekly], now=later) == 2

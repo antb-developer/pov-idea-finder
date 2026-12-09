@@ -9,6 +9,8 @@ kind:  official -> government or official body; article text may be stored
 
 from dataclasses import dataclass
 
+from ..config import MAX_ITEM_AGE_HOURS
+
 CATEGORIES = (
     "government", "india", "world", "business", "entertainment", "sports", "thinkers", "podcasts",
 )  # fmt: skip
@@ -22,6 +24,8 @@ class Source:
     category: str
     url: str
     more_urls: tuple[str, ...] = ()  # further feeds of the same source
+    # News is about today. Thinkers and podcasts publish weekly, and their ideas keep, so look back further.
+    max_age_hours: float = MAX_ITEM_AGE_HOURS
 
     def __post_init__(self):
         if self.kind not in ("official", "media"):
@@ -38,6 +42,10 @@ class Source:
         return self.kind == "official"
 
 
+WEEK = 8 * 24
+
+# Removed after the first probe (9 Dec 2026): indianexpress and espncricinfo answer robots.txt with HTTP 403,
+# which means "no automated readers". We respect that rather than work around it.
 SOURCES: list[Source] = [
     # ---- Government ----
     Source(
@@ -58,17 +66,6 @@ SOURCES: list[Source] = [
             "https://www.thehindu.com/business/feeder/default.rss",
             "https://www.thehindu.com/sport/feeder/default.rss",
             "https://www.thehindu.com/entertainment/movies/feeder/default.rss",
-        ),
-    ),
-    Source(
-        slug="indianexpress",
-        name="The Indian Express",
-        kind="media",
-        category="india",
-        url="https://indianexpress.com/section/india/feed/",
-        more_urls=(
-            "https://indianexpress.com/section/entertainment/bollywood/feed/",
-            "https://indianexpress.com/section/sports/feed/",
         ),
     ),
     # ---- Business ----
@@ -96,17 +93,10 @@ SOURCES: list[Source] = [
         url="https://feeds.bbci.co.uk/news/world/rss.xml",
         more_urls=("https://feeds.bbci.co.uk/news/business/rss.xml",),
     ),
-    # ---- Sports ----
-    Source(
-        slug="espncricinfo",
-        name="ESPNcricinfo",
-        kind="media",
-        category="sports",
-        url="https://www.espncricinfo.com/rss/content/story/feeds/0.xml",
-    ),
     # ---- Thinkers ----
     Source(
         slug="jamesclear",
+        max_age_hours=WEEK,
         name="James Clear",
         kind="media",
         category="thinkers",
@@ -114,6 +104,7 @@ SOURCES: list[Source] = [
     ),
     Source(
         slug="sethgodin",
+        max_age_hours=WEEK,
         name="Seth Godin",
         kind="media",
         category="thinkers",
@@ -121,6 +112,7 @@ SOURCES: list[Source] = [
     ),
     Source(
         slug="dailystoic",
+        max_age_hours=WEEK,
         name="Daily Stoic",
         kind="media",
         category="thinkers",
@@ -128,6 +120,7 @@ SOURCES: list[Source] = [
     ),
     Source(
         slug="fs",
+        max_age_hours=WEEK,
         name="Farnam Street",
         kind="media",
         category="thinkers",
@@ -136,6 +129,7 @@ SOURCES: list[Source] = [
     # ---- Podcasts (show notes and published transcripts; no audio) ----
     Source(
         slug="lexfridman",
+        max_age_hours=WEEK,
         name="Lex Fridman Podcast",
         kind="media",
         category="podcasts",
@@ -143,6 +137,7 @@ SOURCES: list[Source] = [
     ),
     Source(
         slug="timferriss",
+        max_age_hours=WEEK,
         name="The Tim Ferriss Show",
         kind="media",
         category="podcasts",

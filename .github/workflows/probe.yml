@@ -1,0 +1,26 @@
+name: Probe sources
+
+# Reads every feed and prints what would be collected. Touches no database. Use after adding a source.
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "one source slug; empty = all"
+        required: false
+        default: ""
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SOURCE: ${{ inputs.source }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r workers/requirements.txt
+      - working-directory: workers
+        run: |
+          if [ -n "$SOURCE" ]; then python -m povideas.run probe --source "$SOURCE"; else python -m povideas.run probe; fi

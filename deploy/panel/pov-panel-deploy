@@ -2,11 +2,13 @@
 # Installs the newest "panel" build from GitHub if it is not already running (docs/PANEL.md).
 # Run by cron every 5 minutes as root. Logs one line per change or failure to /var/log/pov-panel.log.
 set -euo pipefail
-. /etc/pov-panel/panel.env                       # GITHUB_TOKEN (Actions: read and write, this repository only)
+# Read only the token line: the file holds a database URL that is not safe to run as shell code.
+GITHUB_TOKEN=$(sed -n 's/^GITHUB_TOKEN=//p' /etc/pov-panel/panel.env | tr -d '[:space:]')
 REPO=antb-developer/pov-idea-finder
 BASE=/opt/pov-panel
 LOG=/var/log/pov-panel.log
 log() { echo "$(date -u +%FT%TZ) $*" >> "$LOG"; }
+[ -n "$GITHUB_TOKEN" ] || { log "GITHUB_TOKEN is missing in /etc/pov-panel/panel.env"; exit 1; }
 api() { curl -fsS --max-time 60 -H "Authorization: Bearer $GITHUB_TOKEN" \
           -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" "$@"; }
 
@@ -15,7 +17,7 @@ flock -n 9 || exit 0                             # a previous run is still busy
 
 latest=$(api "https://api.github.com/repos/$REPO/actions/artifacts?name=panel&per_page=20" \
   | jq -r '[.artifacts[] | select(.expired | not) | select(.workflow_run.head_branch == "main")][0]
-           | "\(.id) \(.workflow_run.head_sha)"') || { log "github: could not list builds"; exit 1; }
+           | "\(.id) \(.workflow_run.head_sha)"') || { log "github: could not list builds (401 = token wrong or expired; 403/404 = token lacks this repo or Actions: Read)"; exit 1; }
 read -r id sha <<< "$latest"
 [ "$id" != "null" ] && [ -n "$sha" ] || exit 0
 current=$(cat "$BASE/current/BUILD_SHA" 2>/dev/null || true)

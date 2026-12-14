@@ -38,5 +38,5 @@ export function publicUrl(request: NextRequest, path: string): URL {
 export const config = {
   // Node runtime: reads environment variables when the server starts, not when the app is built.
   runtime: "nodejs",
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|robots.txt).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|robots.txt).*)"],
 };

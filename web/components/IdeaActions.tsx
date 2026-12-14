@@ -2,9 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { refine, saveNotes, setStatus, applyDraft } from "@/app/actions";
+import { applyDraft, refine, saveNotes } from "@/app/actions";
 import { type Copyable, copyForClaude } from "@/lib/copy";
 import type { RefineDraft } from "@/lib/ideas";
+import { StatusButtons } from "./StatusButtons";
 
 type Ref = {
   id: number;
@@ -15,7 +16,6 @@ type Ref = {
   created_at: string;
 };
 
-const LABELS = { use: "✅ Use", maybe: "🤔 Maybe", skip: "✖ Skip", posted: "📤 Posted" } as const;
 
 export function IdeaActions(props: {
   id: number;
@@ -58,18 +58,7 @@ export function IdeaActions(props: {
 
   return (
     <>
-      <div className="status-buttons">
-        {(Object.keys(LABELS) as (keyof typeof LABELS)[]).map((s) => (
-          <button
-            key={s}
-            className={props.status === s ? "btn on" : "btn"}
-            disabled={pending}
-            onClick={() => act(() => setStatus(props.id, props.status === s ? "new" : s))}
-          >
-            {LABELS[s]}
-          </button>
-        ))}
-      </div>
+      <StatusButtons id={props.id} status={props.status} goNext />
 
       <div className="card stack">
         <strong>My notes</strong>

@@ -22,8 +22,8 @@ from .backends import AIResult, BackendUnavailable, OutputInvalid
 from .schemas import IdeasResult, RefineResult, ShortlistResult
 
 PROMPTS = Path(__file__).resolve().parents[2] / "prompts"
-SHORTLIST_PROMPT = "shortlist.v1"
-IDEAS_PROMPT = "ideas.v1"
+SHORTLIST_PROMPT = "shortlist.v2"
+IDEAS_PROMPT = "ideas.v2"
 REFINE_PROMPT = "refine.v1"
 IST = ZoneInfo(config.TIMEZONE)
 
@@ -112,7 +112,11 @@ def shortlist_stage(conn, backend, *, model: str, stats: Stats, limit: int = 400
             r = by_id.get(item["id"])
             if r is None:
                 continue  # left as 'new'; the next run rates it
-            if r.potential >= config.MIN_POTENTIAL:
+            if r.sensitive:
+                # The owner's rule: risky stories are dropped before their article is ever read.
+                db.mark_item(conn, item["id"], "skipped", potential=r.potential, category=r.category,
+                             error=f"sensitive: {r.reason}"[:500])  # fmt: skip
+            elif r.potential >= config.MIN_POTENTIAL:
                 picked.append((item, r))
             else:
                 db.mark_item(conn, item["id"], "skipped", potential=r.potential, category=r.category)
@@ -152,6 +156,8 @@ def ideas_user_message(item: dict, text: str, today: date) -> str:
 def checked_ideas(result: IdeasResult, text: str) -> tuple[list[dict], list[str]]:
     """Code checks on one answer. Returns the ideas that pass and the reasons for anything dropped."""
     problems: list[str] = []
+    if result.sensitive:
+        return [], ["sensitive: dropped"]  # second line of defence after the shortlist
     if not result.usable:
         return [], ["model: not usable"]
     if not verify.quote_in_text(result.fact_quote, text):

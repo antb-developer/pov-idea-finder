@@ -83,6 +83,8 @@ input[type="radio"] { width: 22px; height: 22px; flex: none; }
 .chip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 .chip.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
 .idea { display: flex; flex-direction: column; gap: 6px; }
+.idea-link { display: flex; flex-direction: column; gap: 6px; color: inherit; }
+.idea .status-buttons .btn { min-height: 40px; padding: 6px 4px; font-size: 0.9rem; }
 .idea .most { margin: 0; color: var(--muted); }
 .idea .shift { margin: 0; color: var(--accent-ink); font-weight: 700; font-size: 1.05rem; }
 .idea .hook { margin: 0; font-weight: 600; }

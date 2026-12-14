@@ -21,6 +21,7 @@ def _short_line(value: str) -> str:
 
 class ShortlistItem(BaseModel):
     id: int = Field(description="The id attribute of the <item>.")
+    sensitive: bool = Field(description="True for anything risky for the page (see the rules). When in doubt, true.")
     potential: int = Field(ge=1, le=5, description="1 = nothing for the page, 5 = a strong post today.")
     category: Category
     reason: str = Field(max_length=160, description="One short phrase.")
@@ -63,7 +64,7 @@ class IdeasResult(BaseModel):
         max_length=300,
         description="A sentence copied word for word from the article that states it.",
     )
-    sensitive: bool = Field(description="True for death, tragedy, violence, religion or party politics.")
+    sensitive: bool = Field(description="True for anything risky for the page (see the rules). When in doubt, true.")
     direct: DirectIdea | None = Field(description="Only if a named person is quoted in the article.")
     indirect: PostDraft | None = Field(description="A POV-shift angle on the news itself.")
 

@@ -30,6 +30,15 @@ export async function setStatus(id: number, status: string) {
   return run(() => ideas.setStatus(db(), Id.parse(id), Status.parse(status)));
 }
 
+/** Set the status, then say which idea to open next (null = none left, go back to the list). */
+export async function setStatusAndNext(id: number, status: string) {
+  return run(async () => {
+    const ideaId = Id.parse(id);
+    await ideas.setStatus(db(), ideaId, Status.parse(status));
+    return ideas.nextNewIdea(db(), ideaId);
+  });
+}
+
 export async function saveNotes(id: number, notes: string) {
   return run(() => ideas.saveNotes(db(), Id.parse(id), z.string().trim().max(4000).parse(notes)));
 }

@@ -28,7 +28,7 @@ GOOD_ANSWER = {
     "headline": "Berkshire Hathaway says Warren Buffett has died at 96",
     "news_fact": "Warren Buffett died at the age of 96.",
     "fact_quote": "Warren Buffett, its former chairman and chief executive, had died at the age of 96",
-    "sensitive": True,
+    "sensitive": False,  # the checks below are about quotes; sensitivity has its own tests
     "direct": {
         **DRAFT,
         "speaker": "Greg Abel",
@@ -42,7 +42,7 @@ GOOD_ANSWER = {
 def shortlist_all(system, user):
     import re
 
-    return {"items": [{"id": int(i), "potential": 5, "category": "business", "reason": "quote"}
+    return {"items": [{"id": int(i), "potential": 5, "sensitive": False, "category": "business", "reason": "quote"}
                       for i in re.findall(r'<item id="(\d+)">', user)]}  # fmt: skip
 
 
@@ -83,7 +83,7 @@ def make_ideas(conn, fetcher, answer):
 def test_verified_quote_becomes_direct_and_indirect_ideas(conn, collected):
     make_ideas(conn, collected, GOOD_ANSWER)
     rows = conn.execute("SELECT kind, speaker, quote IS NOT NULL, sensitive FROM ideas ORDER BY kind").fetchall()
-    assert rows == [("direct", "Greg Abel", True, True), ("indirect", None, False, True)]
+    assert rows == [("direct", "Greg Abel", True, False), ("indirect", None, False, False)]
 
 
 def test_invented_quote_is_dropped_but_honest_angle_kept(conn, collected):
@@ -145,3 +145,25 @@ def test_weekly_sources_look_back_further(conn):
     assert run.collect(conn, FakeFetcher({FEED: fixture("feed.xml")}), sources=[SRC], now=later) == 1  # undated only
     conn.execute("TRUNCATE raw_items, scrape_runs RESTART IDENTITY CASCADE")
     assert run.collect(conn, FakeFetcher({FEED: fixture("feed.xml")}), sources=[weekly], now=later) == 2
+
+
+def test_sensitive_story_is_dropped_even_after_shortlist(conn, collected):
+    make_ideas(conn, collected, {**GOOD_ANSWER, "sensitive": True})
+    assert conn.execute("SELECT count(*) FROM ideas").fetchone()[0] == 0
+    assert "sensitive" in conn.execute("SELECT error FROM raw_items WHERE status = 'processed'").fetchone()[0]
+
+
+def test_sensitive_headline_is_never_read(conn, collected):
+    import re
+
+    def answer(system, user):
+        if "Rate these" in user:
+            return {"items": [{"id": int(i), "potential": 5, "sensitive": True, "category": "business",
+                               "reason": "a death"} for i in re.findall(r'<item id="(\d+)">', user)]}  # fmt: skip
+        raise AssertionError("a sensitive article must not reach the ideas stage")
+
+    backend = FakeBackend(answer)
+    stages.shortlist_stage(conn, backend, model="m", stats=stages.Stats())
+    stages.ideas_stage(conn, backend, collected, model="m", limit=10, stats=stages.Stats())
+    assert conn.execute("SELECT DISTINCT status FROM raw_items").fetchall() == [("skipped",)]
+    assert ARTICLE not in collected.calls  # the article page was never fetched

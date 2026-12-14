@@ -182,7 +182,7 @@ def top_ideas(conn, idea_date, limit: int) -> list[dict]:
         """SELECT d.id, d.kind, d.headline, d.speaker, d.quote, d.most_people, d.shift_line, d.score,
                   d.sensitive, i.url, s.name
            FROM ideas d JOIN raw_items i ON i.id = d.raw_item_id JOIN sources s ON s.id = i.source_id
-           WHERE d.idea_date = %s AND d.status = 'new'
+           WHERE d.idea_date = %s AND d.status = 'new' AND NOT d.sensitive
            ORDER BY d.score DESC, d.kind, d.id LIMIT %s""",
         (idea_date, limit),
     ).fetchall()

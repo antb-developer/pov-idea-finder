@@ -47,6 +47,23 @@ describe("ideas", () => {
     expect((await ideas.listIdeas(sql, { status: "new", date: "2026-12-08" })).length).toBe(0);
   });
 
+  dbIt("hides sensitive ideas from the lists", async () => {
+    const id = await makeIdea();
+    await sql`UPDATE ideas SET sensitive = true WHERE id = ${id}`;
+    expect(await ideas.listIdeas(sql, { status: "new" })).toEqual([]);
+  });
+
+  dbIt("after an action, picks the best remaining new idea", async () => {
+    const a = await makeIdea("direct", 5);
+    const b = await makeIdea("indirect", 4);
+    const c = await makeIdea("indirect", 3);
+    await sql`UPDATE ideas SET sensitive = true WHERE id = ${b}`;
+    await ideas.setStatus(sql, a, "skip");
+    expect(await ideas.nextNewIdea(sql, a)).toBe(c);
+    await ideas.setStatus(sql, c, "use");
+    expect(await ideas.nextNewIdea(sql, c)).toBeNull();
+  });
+
   dbIt("saves notes and reports a missing idea", async () => {
     const id = await makeIdea();
     await ideas.saveNotes(sql, id, "make it about discipline");

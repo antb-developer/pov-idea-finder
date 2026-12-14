@@ -78,6 +78,7 @@ export async function listIdeas(sql: Sql, opts: { date?: string; status: Status 
     FROM ideas d JOIN raw_items i ON i.id = d.raw_item_id JOIN sources s ON s.id = i.source_id
     WHERE (${opts.date ?? null}::date IS NULL OR d.idea_date = ${opts.date ?? null}::date)
       AND (${opts.status} = 'all' OR d.status = ${opts.status})
+      AND NOT d.sensitive
     ORDER BY d.idea_date DESC, d.score DESC, d.kind, d.id
     LIMIT 200`;
 }
@@ -86,7 +87,7 @@ export async function recentDays(sql: Sql): Promise<{ day: string; ideas: number
   return sql`
     SELECT to_char(idea_date, 'YYYY-MM-DD') AS day, count(*)::int AS ideas,
            count(*) FILTER (WHERE status = 'new')::int AS fresh
-    FROM ideas GROUP BY idea_date ORDER BY idea_date DESC LIMIT 14`;
+    FROM ideas WHERE NOT sensitive GROUP BY idea_date ORDER BY idea_date DESC LIMIT 14`;
 }
 
 export async function getIdea(sql: Sql, id: number): Promise<Idea | null> {
@@ -111,6 +112,16 @@ async function touch(sql: Sql, id: number, rows: { count: number }) {
 export async function setStatus(sql: Sql, id: number, status: Status): Promise<void> {
   const rows = await sql`UPDATE ideas SET status = ${status}, updated_at = now() WHERE id = ${id}`;
   await touch(sql, id, rows);
+}
+
+/** The idea to show after acting on one: the best remaining new idea, same day first, then older days. */
+export async function nextNewIdea(sql: Sql, afterId: number): Promise<number | null> {
+  const [row] = await sql<{ id: number }[]>`
+    SELECT d.id FROM ideas d, (SELECT idea_date FROM ideas WHERE id = ${afterId}) cur
+    WHERE d.status = 'new' AND NOT d.sensitive AND d.id <> ${afterId}
+    ORDER BY (d.idea_date = cur.idea_date) DESC, d.idea_date DESC, d.score DESC, d.kind, d.id
+    LIMIT 1`;
+  return row?.id ?? null;
 }
 
 export async function saveNotes(sql: Sql, id: number, notes: string): Promise<void> {

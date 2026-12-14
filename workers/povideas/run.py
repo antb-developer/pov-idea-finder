@@ -7,7 +7,7 @@ import argparse
 import sys
 from datetime import UTC, datetime
 
-from . import config, db
+from . import config, db, posts
 from .ai import stages
 from .ai.backends import BackendUnavailable, get_backend
 from .notify import telegram
@@ -117,6 +117,15 @@ def refine(conn, backend, fetcher: Fetcher, refinement_id: int | None, send=tele
                 print(f"telegram: {e}")
 
 
+def render_posts(conn, post_id: int | None, send=telegram.send) -> None:
+    for post, problem in posts.render_pending(conn, post_id):
+        print(f"post {post['id']}: {problem or 'rendered'}")
+        try:
+            send(telegram.post_ready_text(post["idea_id"], post["headline"], problem, config.panel_url()))
+        except telegram.TelegramError as e:
+            print(f"telegram: {e}")
+
+
 def probe(fetcher: Fetcher, slug: str | None) -> None:
     """Read each feed and print what would be collected. Needs no database."""
     now = datetime.now(UTC)
@@ -144,6 +153,8 @@ def main(argv=None) -> None:
     dg.add_argument("--force", action="store_true", help="send again even if today's digest went out")
     rf = sub.add_parser("refine")
     rf.add_argument("--id", type=int, default=None, help="one refinement; default all pending")
+    rp = sub.add_parser("render")
+    rp.add_argument("--id", type=int, default=None, help="one post; default all waiting")
     pb = sub.add_parser("probe")
     pb.add_argument("--source", default=None)
     dl = sub.add_parser("daily")
@@ -161,6 +172,8 @@ def main(argv=None) -> None:
         process(conn, get_backend(), fetcher, args.limit)
     if args.cmd in ("digest", "daily"):
         digest(conn, force=getattr(args, "force", False))
+    if args.cmd == "render":
+        render_posts(conn, args.id)
     if args.cmd == "refine":
         refine(conn, get_backend(), fetcher, args.id)
 

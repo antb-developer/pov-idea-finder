@@ -58,6 +58,12 @@ def refined_text(idea_id: int, headline: str, ok: bool, panel_url: str | None) -
     return f"<b>{status}</b>\n{_e(headline)}{link}"
 
 
+def post_ready_text(idea_id: int, headline: str, problem: str | None, panel_url: str | None) -> str:
+    status = "🎨 Your post images are ready" if not problem else f"⚠️ Post not made: {_e(problem)}"
+    link = f'\n<a href="{html.escape(panel_url)}/idea/{idea_id}/make">Open to download</a>' if panel_url else ""
+    return f"<b>{status}</b>\n{_e(headline)}{link}"
+
+
 def send(text: str, *, client: httpx.Client | None = None) -> None:
     token, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
     if not token or not chat:

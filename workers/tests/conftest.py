@@ -19,7 +19,8 @@ def conn():
         pytest.skip("TEST_DATABASE_URL is not set")
     c = psycopg.connect(url, autocommit=True)
     c.execute(
-        "TRUNCATE refinements, digests, ideas, scrape_runs, raw_items, sources, pipeline_runs RESTART IDENTITY CASCADE"
+        "TRUNCATE post_images, posts, refinements, digests, ideas, scrape_runs, raw_items, sources, pipeline_runs "
+        "RESTART IDENTITY CASCADE"
     )
     yield c
     c.close()

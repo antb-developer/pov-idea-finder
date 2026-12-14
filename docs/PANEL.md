@@ -59,6 +59,10 @@ Open `https://<PANEL_HOST>` on your phone, sign in, "Add to Home screen".
   plan the post together), or **✨ Refine with Claude** (a new draft appears on the card in a few minutes and
   Telegram pings you; **Use this draft** copies it onto the idea, never replacing the verified quote).
 - At most 5 refinements wait at once, to protect your Claude plan.
+- **🎨 Make post**: choose **Slides** (hook → shift → verified quote) or **Single post** ("Most people think…" →
+  SHIFT YOUR POV → shift). ★ marks the recommended one. Edit the text ({braces} = yellow words), then
+  **Approve & make images**. In a minute or two the PNGs appear with Download buttons and "Copy caption".
+  The quote on slides is always the verified one and cannot be edited. Nothing is posted for you.
 
 | Problem | Look at |
 |---|---|

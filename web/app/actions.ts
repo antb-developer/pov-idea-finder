@@ -4,8 +4,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { adminEmail } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { startRefineWorkflow } from "@/lib/github";
+import { startRefineWorkflow, startRenderWorkflow } from "@/lib/github";
 import * as ideas from "@/lib/ideas";
+import * as posts from "@/lib/posts";
 import { fail, ok, type Result } from "@/lib/result";
 
 const Id = z.number().int().positive();
@@ -60,4 +61,30 @@ export async function refine(id: number, request: string) {
 
 export async function applyDraft(refinementId: number) {
   return run(() => ideas.applyRefinement(db(), Id.parse(refinementId)));
+}
+
+const PostForm = z.object({
+  format: z.enum(["slides", "single"]),
+  hook: z.string().trim().max(120),
+  most_people: z.string().trim().max(140),
+  shift_line: z.string().trim().min(1, "Write the shift line.").max(140),
+  caption: z.string().trim().min(1, "Write a caption.").max(2200),
+  hashtags: z.array(z.string().trim().regex(/^[\p{L}\p{N}_]+$/u, "Hashtags: letters, numbers and _ only.")).max(30),
+});
+
+/** "Approve & make images": the owner's explicit approval. Only this starts drawing; nothing is ever posted. */
+export async function approvePost(ideaId: number, form: posts.PostInput) {
+  return run(async () => {
+    const id = Id.parse(ideaId);
+    const input = PostForm.parse(form);
+    const postId = await posts.createPost(db(), id, input);
+    try {
+      await startRenderWorkflow(postId);
+    } catch (e) {
+      console.error(e);
+      await posts.failPost(db(), postId, "GitHub did not start the drawing job. Check the token, then approve again.");
+      return { postId, started: false };
+    }
+    return { postId, started: true };
+  });
 }

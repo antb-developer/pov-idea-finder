@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { applyDraft, refine, saveNotes } from "@/app/actions";
@@ -59,6 +60,9 @@ export function IdeaActions(props: {
   return (
     <>
       <StatusButtons id={props.id} status={props.status} goNext />
+      <Link href={`/idea/${props.id}/make`} className="btn make">
+        🎨 Make post
+      </Link>
 
       <div className="card stack">
         <strong>My notes</strong>

@@ -23,6 +23,9 @@ export function IdeaList({ items }: { items: IdeaCard[] }) {
             <p className="shift">{d.shift_line}</p>
           </Link>
           <StatusButtons id={d.id} status={d.status} goNext={false} />
+          <Link href={`/idea/${d.id}/make`} className="btn make">
+            🎨 Make post
+          </Link>
         </li>
       ))}
     </ul>

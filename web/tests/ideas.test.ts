@@ -34,7 +34,7 @@ async function makeIdea(kind: "direct" | "indirect" = "direct", score = 4): Prom
 
 beforeEach(async () => {
   if (!url) return;
-  await sql`TRUNCATE refinements, digests, ideas, scrape_runs, raw_items, sources, pipeline_runs RESTART IDENTITY CASCADE`;
+  await sql`TRUNCATE post_images, posts, refinements, digests, ideas, scrape_runs, raw_items, sources, pipeline_runs RESTART IDENTITY CASCADE`;
 });
 
 describe("ideas", () => {

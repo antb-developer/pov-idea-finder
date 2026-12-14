@@ -16,7 +16,9 @@ then we design.
                CODE then checks: the fact sentence and the quote appear word for word in the article,
                the quote is 40 words or fewer, the speaker is named in the article. Anything else is dropped.
  4. DIGEST     top 12 ideas to Telegram, once per day
-On demand: "Refine with Claude" reworks one idea with the owner's notes (admin panel, coming in PR 2).
+On demand (admin panel): "Refine with Claude" reworks one idea with the owner's notes; "Make post" lets the owner
+pick slides or a single image, edit and APPROVE the text, then the "Make post images" workflow draws PNGs
+(workers/povideas/render.py, brand fonts and logo in workers/assets/) for download. Nothing is ever posted.
 ```
 
 ## Guardrails (agreed with the owner)

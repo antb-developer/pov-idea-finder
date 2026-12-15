@@ -5,7 +5,7 @@ const TABS = [
   { href: "/", label: "New", key: "new" },
   { href: "/?status=use", label: "Use", key: "use" },
   { href: "/?status=maybe", label: "Maybe", key: "maybe" },
-  { href: "/?status=posted", label: "Posted", key: "posted" },
+  { href: "/?status=posted", label: "Used", key: "posted" },
   { href: "/?status=skip", label: "Skipped", key: "skip" },
 ] as const;
 

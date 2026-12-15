@@ -29,6 +29,7 @@ export default async function MakePostPage({ params }: { params: Promise<{ id: s
         </span>
         <MakePost
           ideaId={id}
+          status={idea.status}
           quote={idea.quote}
           speaker={idea.speaker}
           speakerRole={idea.speaker_role}

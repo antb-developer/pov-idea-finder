@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { setStatus, setStatusAndNext } from "@/app/actions";
 
-export const LABELS = { use: "✅ Use", maybe: "🤔 Maybe", skip: "✖ Skip", posted: "📤 Posted" } as const;
+export const LABELS = { use: "✅ Use", maybe: "🤔 Maybe", skip: "✖ Skip", posted: "📤 Used" } as const;
 
 /**
  * The four actions. In the list the card simply leaves its tab after a tap (the list refreshes), so the next

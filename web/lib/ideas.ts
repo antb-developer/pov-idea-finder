@@ -69,7 +69,10 @@ export type Idea = IdeaCard & {
 
 const MAX_PENDING_REFINEMENTS = 5; // keeps one busy evening from using up the Claude plan
 
-/** Ideas for one day (or all days) and one status, best first. */
+/**
+ * Ideas for one day (or all days) and one status, best first. Once any idea from a news item is marked used
+ * ('posted'), the other ideas from that same news item leave the New, Use and Maybe lists.
+ */
 export async function listIdeas(sql: Sql, opts: { date?: string; status: Status | "all" }): Promise<IdeaCard[]> {
   return sql<IdeaCard[]>`
     SELECT d.id, d.kind, to_char(d.idea_date, 'YYYY-MM-DD') AS idea_date, d.headline, d.speaker, d.quote, d.hook,
@@ -79,15 +82,19 @@ export async function listIdeas(sql: Sql, opts: { date?: string; status: Status 
     WHERE (${opts.date ?? null}::date IS NULL OR d.idea_date = ${opts.date ?? null}::date)
       AND (${opts.status} = 'all' OR d.status = ${opts.status})
       AND NOT d.sensitive
+      AND (d.status IN ('posted', 'skip') OR NOT EXISTS (
+        SELECT 1 FROM ideas u WHERE u.raw_item_id = d.raw_item_id AND u.id <> d.id AND u.status = 'posted'))
     ORDER BY d.idea_date DESC, d.score DESC, d.kind, d.id
     LIMIT 200`;
 }
 
 export async function recentDays(sql: Sql): Promise<{ day: string; ideas: number; fresh: number }[]> {
   return sql`
-    SELECT to_char(idea_date, 'YYYY-MM-DD') AS day, count(*)::int AS ideas,
-           count(*) FILTER (WHERE status = 'new')::int AS fresh
-    FROM ideas WHERE NOT sensitive GROUP BY idea_date ORDER BY idea_date DESC LIMIT 14`;
+    SELECT to_char(d.idea_date, 'YYYY-MM-DD') AS day, count(*)::int AS ideas,
+           count(*) FILTER (WHERE d.status = 'new' AND NOT EXISTS (
+             SELECT 1 FROM ideas u WHERE u.raw_item_id = d.raw_item_id AND u.id <> d.id AND u.status = 'posted'
+           ))::int AS fresh
+    FROM ideas d WHERE NOT d.sensitive GROUP BY d.idea_date ORDER BY d.idea_date DESC LIMIT 14`;
 }
 
 export async function getIdea(sql: Sql, id: number): Promise<Idea | null> {
@@ -119,6 +126,7 @@ export async function nextNewIdea(sql: Sql, afterId: number): Promise<number | n
   const [row] = await sql<{ id: number }[]>`
     SELECT d.id FROM ideas d, (SELECT idea_date FROM ideas WHERE id = ${afterId}) cur
     WHERE d.status = 'new' AND NOT d.sensitive AND d.id <> ${afterId}
+      AND NOT EXISTS (SELECT 1 FROM ideas u WHERE u.raw_item_id = d.raw_item_id AND u.status = 'posted')
     ORDER BY (d.idea_date = cur.idea_date) DESC, d.idea_date DESC, d.score DESC, d.kind, d.id
     LIMIT 1`;
   return row?.id ?? null;

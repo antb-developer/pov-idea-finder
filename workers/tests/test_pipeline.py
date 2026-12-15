@@ -167,3 +167,17 @@ def test_sensitive_headline_is_never_read(conn, collected):
     stages.ideas_stage(conn, backend, collected, model="m", limit=10, stats=stages.Stats())
     assert conn.execute("SELECT DISTINCT status FROM raw_items").fetchall() == [("skipped",)]
     assert ARTICLE not in collected.calls  # the article page was never fetched
+
+
+def test_used_story_is_never_suggested_again(conn, collected):
+    make_ideas(conn, collected, GOOD_ANSWER)
+    conn.execute("UPDATE ideas SET status = 'posted' WHERE kind = 'direct'")
+    (source_id, title) = conn.execute("SELECT source_id, title FROM raw_items WHERE status = 'processed'").fetchone()
+    # Weeks later another outlet runs the same story: the 48-hour duplicate window is long gone.
+    conn.execute("UPDATE raw_items SET fetched_at = now() - interval '30 days'")
+    item_id = conn.execute(
+        "INSERT INTO raw_items (source_id, url, url_hash, title, status) VALUES (%s, %s, %s, %s, 'new') RETURNING id",
+        (source_id, "https://other.example/story", "f" * 64, title),
+    ).fetchone()[0]
+    assert stages.drop_duplicates(conn, [{"id": item_id, "title": title}]) == []
+    assert conn.execute("SELECT status FROM raw_items WHERE id = %s", (item_id,)).fetchone()[0] == "duplicate"

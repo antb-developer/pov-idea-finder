@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { approvePost } from "@/app/actions";
+import { approvePost, setStatusAndNext } from "@/app/actions";
 import { type Format, MAX_LINE_WORDS, wordCount } from "@/lib/posts";
 
 type Draft = { hook: string; most_people: string; shift_line: string; caption: string; hashtags: string[] };
@@ -37,6 +37,7 @@ export function MakePost(props: {
   quote: string | null;
   speaker: string | null;
   speakerRole: string | null;
+  status: string;
   recommended: { format: Format; reason: string };
   draft: Draft;
   posts: Post[];
@@ -67,6 +68,14 @@ export function MakePost(props: {
       if (!r.ok) return setMessage(r.error.message);
       setMessage(r.data.started ? "Approved. The images are being drawn; they appear below in a minute or two." : "Saved, but GitHub did not start the job.");
       router.refresh();
+    });
+
+  // The owner posts by hand, so the panel only learns about it from this button.
+  const markUsed = () =>
+    start(async () => {
+      const r = await setStatusAndNext(props.ideaId, "posted");
+      if (!r.ok) return setMessage(r.error.message);
+      router.push(r.data ? `/idea/${r.data}` : "/");
     });
 
   const copyCaption = async (p: Post) => {
@@ -154,6 +163,13 @@ export function MakePost(props: {
               <button className="btn" onClick={() => copyCaption(p)}>
                 📋 Copy caption + hashtags
               </button>
+              {props.status === "posted" ? (
+                <span className="small muted">✓ Marked as used.</span>
+              ) : (
+                <button className="btn primary" disabled={pending} onClick={markUsed}>
+                  ✅ I posted this
+                </button>
+              )}
             </>
           )}
         </div>

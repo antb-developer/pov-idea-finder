@@ -54,7 +54,9 @@ nginx -t && systemctl reload nginx && certbot --nginx -d "$H" --redirect
 
 ## 5. Use it
 Open `https://<PANEL_HOST>` on your phone, sign in, "Add to Home screen".
-- **New / Use / Maybe / Posted / Skipped** tabs; day chips at the top.
+- **New / Use / Maybe / Used / Skipped** tabs; day chips at the top.
+- **Used:** after you post by hand, tap **✅ I posted this** under the images (or 📤 Used on a card). The idea moves
+  to Used, every other idea from the same news leaves the lists, and later runs skip that story for 120 days.
 - On an idea: mark it, write **My notes**, **📋 Copy for Claude** (paste into the Claude project chat to
   plan the post together), or **✨ Refine with Claude** (a new draft appears on the card in a few minutes and
   Telegram pings you; **Use this draft** copies it onto the idea, never replacing the verified quote).

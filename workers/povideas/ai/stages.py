@@ -70,8 +70,8 @@ def call_validated(backend, *, system: str, user: str, model_cls, model: str, st
 
 
 def drop_duplicates(conn, items: list[dict]) -> list[dict]:
-    """Same story from several outlets: keep the first, mark the rest 'duplicate'. Code only, no AI."""
-    seen = [title for _, title in db.recent_shortlisted_titles(conn)]
+    """Same story from several outlets, or a story already used for a post: mark it 'duplicate'. Code only."""
+    seen = [title for _, title in db.recent_shortlisted_titles(conn)] + db.used_titles(conn)
     kept = []
     for item in items:
         if any(same_story(item["title"], t, config.DEDUPE_MIN_OVERLAP) for t in seen):

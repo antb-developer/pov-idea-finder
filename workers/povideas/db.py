@@ -73,6 +73,16 @@ def recent_shortlisted_titles(conn, hours: int = 48) -> list[tuple[int, str]]:
     ).fetchall()
 
 
+def used_titles(conn, days: int = 120) -> list[str]:
+    """Titles of news items the owner already used for a post: never suggest the same story again."""
+    rows = conn.execute(
+        """SELECT DISTINCT i.title FROM raw_items i JOIN ideas d ON d.raw_item_id = i.id
+           WHERE d.status = 'posted' AND d.updated_at > now() - make_interval(days => %s)""",
+        (days,),
+    ).fetchall()
+    return [r[0] for r in rows]
+
+
 def mark_item(conn, item_id: int, status: str, *, potential=None, category=None, error=None) -> None:
     conn.execute(
         """UPDATE raw_items SET status = %s, potential = COALESCE(%s, potential),

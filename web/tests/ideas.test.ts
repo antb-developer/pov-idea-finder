@@ -47,6 +47,25 @@ describe("ideas", () => {
     expect((await ideas.listIdeas(sql, { status: "new", date: "2026-12-08" })).length).toBe(0);
   });
 
+  dbIt("a used idea hides the other ideas from the same news", async () => {
+    const used = await makeIdea("direct", 5);
+    const other = await makeIdea("direct", 3);
+    const [{ raw_item_id }] = await sql`SELECT raw_item_id FROM ideas WHERE id = ${used}`;
+    const [{ id: sibling }] = await sql`
+      INSERT INTO ideas (raw_item_id, kind, idea_date, headline, news_fact, fact_quote, hook, most_people, shift_line,
+                         caption, score, prompt_version, model)
+      SELECT raw_item_id, 'indirect', idea_date, headline, news_fact, fact_quote, hook, most_people, shift_line,
+             caption, 4, prompt_version, model FROM ideas WHERE id = ${used}
+      RETURNING id`;
+    expect(raw_item_id).toBeTruthy();
+    await ideas.setStatus(sql, used, "posted");
+    expect((await ideas.listIdeas(sql, { status: "new" })).map((i) => i.id)).toEqual([other]);
+    expect((await ideas.listIdeas(sql, { status: "posted" })).map((i) => i.id)).toEqual([used]);
+    expect(await ideas.nextNewIdea(sql, used)).toBe(other);
+    expect((await ideas.recentDays(sql))[0].fresh).toBe(1);
+    expect(sibling).not.toBe(other);
+  });
+
   dbIt("hides sensitive ideas from the lists", async () => {
     const id = await makeIdea();
     await sql`UPDATE ideas SET sensitive = true WHERE id = ${id}`;
